@@ -15,7 +15,7 @@ No restart and no audio driver.
 
 ## First use: check that it works
 
-1. Open **Settings › Audio** and click **Run Audio Test**.
+1. Open **Options › Audio** and click **Run Audio Test**.
 2. macOS should ask to allow audio recording. Click **Allow**, then run the test again.
 3. You should hear a tone that becomes much quieter halfway through.
 
@@ -24,15 +24,18 @@ If you hear nothing:
 - Open System Settings › Privacy & Security and look for Volume Mixer under
   **Screen & System Audio Recording**, **Screen Recording** or **Microphone** (the name differs
   between macOS versions). Turn it on, then quit and reopen Volume Mixer.
-- Still nothing: go to **Settings › Audio › Copy Diagnostics** and send the text to the builder.
+- Still nothing: go to **Options › Audio › Copy Diagnostics** and send the text to the builder.
 
 ## Using it
 
 - Play something, then move that app's slider. At 100 % the app is left completely alone.
 - Click the speaker button to mute one app.
 - Closing the window leaves the mixer running in the menu bar. **Quit** is in the menu.
-- Turn on **Launch at login** under Settings › General.
-- macOS may show a recording indicator while an app's volume is being adjusted. Nothing is recorded.
+- Turn on **Launch at login** under Options › General.
+- macOS may show a recording indicator while the mixer is listening to apps. Nothing is recorded.
+- Click **FX** on an app for its equaliser, reverb, echo and distortion.
+- The window bounces when it opens. Drag its title bar to stop it; **DVD** starts it again.
+  Skins, backgrounds, movement and sparks are under **Options**.
 
 ## Updating
 

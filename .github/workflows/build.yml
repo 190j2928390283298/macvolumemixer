@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 60
     env:
       BUNDLE_ID: com.example.volumemixer
-      VERSION: 1.0.0
+      VERSION: 2.0.0
       ARCHS: arm64
     steps:
       - uses: actions/checkout@v4

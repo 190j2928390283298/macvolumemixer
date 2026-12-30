@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "MixerCore", targets: ["MixerCore"]),
         .library(name: "MixerEngine", targets: ["MixerEngine"]),
+        .library(name: "MotionCore", targets: ["MotionCore"]),
     ],
     targets: [
         // C / Objective-C: process taps, aggregate devices and the real-time callback.
@@ -14,6 +15,8 @@ let package = Package(
             name: "RealtimeAudio",
             linkerSettings: [.linkedFramework("CoreAudio"), .linkedFramework("Foundation")]
         ),
+        // Plain C window physics and particles, tested on any OS by scripts/test-dsp.sh.
+        .target(name: "MotionCore"),
         // Pure Swift policy and persistence. No audio APIs, fully unit tested.
         .target(name: "MixerCore"),
         // Talks to Core Audio and drives RealtimeAudio according to MixerCore.

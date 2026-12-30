@@ -19,6 +19,7 @@ final class TapSession {
     let mode: CaptureMode
     private let handle: OpaquePointer
     private(set) var isRunning = false
+    private var rack = EffectRack()
 
     init(processIDs: [UInt32], device: UInt32, mode: CaptureMode) throws {
         var created: OpaquePointer?
@@ -31,6 +32,21 @@ final class TapSession {
 
     func setGain(_ gain: Float) {
         mx_session_set_gain(handle, gain)
+    }
+
+    /// Only this session's audio goes through these effects.
+    func setEffects(_ new: EffectRack) {
+        guard mode == .control, new != rack else { return }
+        var parameters = new.parameters
+        if mx_session_set_effects(handle, &parameters) { rack = new }
+    }
+
+    func spectrum(bands: Int) -> [Float] {
+        var values = [Float](repeating: 0, count: bands)
+        values.withUnsafeMutableBufferPointer { buffer in
+            mx_session_spectrum(handle, buffer.baseAddress, UInt32(buffer.count))
+        }
+        return values
     }
 
     func setRunning(_ run: Bool) throws {

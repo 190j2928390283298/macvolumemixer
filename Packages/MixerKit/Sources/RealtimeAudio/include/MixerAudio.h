@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <sys/types.h>
 
+#include "MixerEffects.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -34,6 +36,13 @@ void mx_session_set_gain(MXSession *session, float gain);
 
 /// Highest output sample magnitude since the previous call.
 float mx_session_take_peak(MXSession *session);
+
+/// Applies an effect chain that belongs to this session only. Has no effect on a probe.
+/// Returns false if the chain's buffers could not be allocated.
+bool mx_session_set_effects(MXSession *session, const MXEffectParams *params);
+
+/// Spectrum of this session's recent output (0...1 per band).
+void mx_session_spectrum(MXSession *session, float *bands, uint32_t band_count);
 
 /// True if any non-zero sample was captured since the previous call.
 bool mx_session_take_signal(MXSession *session);

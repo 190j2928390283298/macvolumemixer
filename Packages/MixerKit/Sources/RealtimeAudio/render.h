@@ -10,11 +10,18 @@
 #include <CoreAudio/CoreAudio.h>
 #endif
 
+#include "MixerEffects.h"
+
+#define MX_SCOPE_SIZE 2048
+
 /* State shared with the real-time thread. Only atomics cross threads. */
 typedef struct {
     _Atomic uint32_t target_gain_bits;
     _Atomic uint32_t peak_bits;
     _Atomic bool heard_signal;
+    _Atomic(MXChain *) chain;                  /* NULL until this app first uses an effect */
+    _Atomic uint32_t scope[MX_SCOPE_SIZE];     /* recent mono output, for the visualisers */
+    _Atomic uint32_t scope_position;
 
     /* Owned by the audio thread once the device is running. */
     float gain;
@@ -32,6 +39,8 @@ void mx_render_init(MXRender *r, double sample_rate, uint32_t tap_buffers,
 void mx_render_set_gain(MXRender *r, float gain, bool immediately);
 float mx_render_take_peak(MXRender *r);
 bool mx_render_take_signal(MXRender *r);
+/* Copies the newest `count` (<= MX_SCOPE_SIZE) samples, oldest first. */
+void mx_render_copy_scope(MXRender *r, float *out, uint32_t count);
 
 OSStatus mx_ioproc(AudioObjectID device, const AudioTimeStamp *now,
                    const AudioBufferList *input, const AudioTimeStamp *input_time,

@@ -7,12 +7,25 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = MixerModel()
 
-    private var mixerWindow: NSWindow?
+    private var mixerWindow: FloatingWindow?
     private var settingsWindow: NSWindow?
+    private var screenObserver: NSObjectProtocol?
+
+    private static let mixerSize = NSSize(width: 480, height: 660)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.openMixer = { [weak self] in self?.showMixer() }
         model.openSettings = { [weak self] in self?.showSettings() }
+        model.closeMixer = { [weak self] in self?.mixerWindow?.close() }
+        model.minimiseMixer = { [weak self] in self?.mixerWindow?.miniaturize(nil) }
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                ParticleOverlay.shared.reset()
+                self?.fitMixer()
+            }
+        }
         model.start()
         if !model.startMinimised { showMixer() }
     }
@@ -29,30 +42,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func showMixer() {
-        if mixerWindow == nil {
-            let host = NSHostingController(rootView: MixerView().environment(model))
-            let window = NSWindow(contentViewController: host)
+        let first = mixerWindow == nil
+        if first {
+            let window = FloatingWindow(contentRect: NSRect(origin: .zero, size: Self.mixerSize),
+                                        styleMask: [.borderless, .closable, .miniaturizable],
+                                        backing: .buffered, defer: false)
             window.title = "Volume Mixer"
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            window.setContentSize(NSSize(width: 460, height: 520))
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            window.hasShadow = true
             window.isReleasedWhenClosed = false
             window.delegate = self
+            let host = FirstClickHostingView(rootView: MixerView().environment(model))
+            host.sizingOptions = []
+            window.contentView = host
             window.center()
-            window.setFrameAutosaveName("MixerWindow")
             mixerWindow = window
+            model.motion.attach(window)
         }
+        let wasHidden = mixerWindow?.isVisible != true && mixerWindow?.isMiniaturized != true
+        fitMixer()
         present(mixerWindow)
+        // Bouncing starts when the window appears, not each time it is merely brought forward.
+        if first || (wasHidden && model.visual.bounceOnLaunch) {
+            model.motion.startUp()
+        } else {
+            model.motion.keepOnScreen()
+        }
+    }
+
+    /// Shrinks the window on small screens and keeps it inside the visible area.
+    private func fitMixer() {
+        guard let window = mixerWindow, let area = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
+        let size = NSSize(width: min(Self.mixerSize.width, area.width - 16),
+                          height: min(Self.mixerSize.height, area.height - 16))
+        if window.frame.size != size {
+            window.setFrame(NSRect(origin: window.frame.origin, size: size), display: true)
+        }
+        model.motion.keepOnScreen()
     }
 
     func showSettings() {
         if settingsWindow == nil {
-            let tabs = NSTabViewController()
-            tabs.tabStyle = .toolbar
-            tabs.addTabViewItem(tab("General", "gearshape", GeneralSettingsView().environment(model)))
-            tabs.addTabViewItem(tab("Audio", "speaker.wave.2", AudioSettingsView().environment(model)))
-            let window = NSWindow(contentViewController: tabs)
+            let controller = NSHostingController(rootView: SettingsView().environment(model))
+            let window = NSWindow(contentViewController: controller)
             window.styleMask = [.titled, .closable]
-            window.title = "Settings"
+            window.title = "Volume Mixer Settings"
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()
@@ -60,6 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         model.refreshLoginItem()
         present(settingsWindow)
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        if (notification.object as? NSWindow) === mixerWindow { model.motion.keepOnScreen() }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -70,15 +109,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         // Back to a menu-bar-only app once no window is left.
         if !stillOpen { NSApp.setActivationPolicy(.accessory) }
-    }
-
-    private func tab(_ title: String, _ symbol: String, _ view: some View) -> NSTabViewItem {
-        let controller = NSHostingController(rootView: view.frame(width: 460, height: 400))
-        controller.title = title
-        let item = NSTabViewItem(viewController: controller)
-        item.label = title
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
-        return item
     }
 
     private func present(_ window: NSWindow?) {

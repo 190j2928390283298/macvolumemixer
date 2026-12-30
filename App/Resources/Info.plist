@@ -27,7 +27,7 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Volume Mixer processes other apps' audio so it can change their volume. Nothing is recorded or sent anywhere.</string>
+    <string>Volume Mixer processes other apps' audio so it can change their volume and apply effects. Nothing is recorded or sent anywhere.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>macOS may ask for this to let Volume Mixer process app audio. Your microphone is not recorded.</string>
     <key>NSPrincipalClass</key>

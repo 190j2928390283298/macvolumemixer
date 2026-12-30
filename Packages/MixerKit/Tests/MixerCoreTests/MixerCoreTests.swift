@@ -136,4 +136,70 @@ final class MixerCoreTests: XCTestCase {
         XCTAssertEqual(presence.visible(from: [], now: 4).count, 1)
         XCTAssertEqual(presence.visible(from: [], now: 6).count, 0)
     }
+
+    func testEffectsAloneNeedControl() {
+        var planner = SessionPlanner()
+        var rack = EffectRack()
+        rack.reverb.enabled = true
+        let plans = planner.plan(groups: [group("music", playing: true), group("browser", playing: true, processes: [2])],
+                                 setting: { _ in AppVolumeSetting() },
+                                 effects: { $0 == "music" ? rack : EffectRack() },
+                                 captureVerified: true, existing: [], now: 0)
+        XCTAssertEqual(plans["music"]?.mode, .control)
+        XCTAssertNil(plans["browser"])                       // isolation: the other app is untouched
+    }
+
+    func testListeningSessionsNeverMute() {
+        var planner = SessionPlanner()
+        let plans = planner.plan(groups: [group("music", playing: true)],
+                                 setting: { _ in AppVolumeSetting() }, listenToAll: true,
+                                 captureVerified: true, existing: [], now: 0)
+        XCTAssertEqual(plans["music"]?.mode, .probe)
+        XCTAssertEqual(plans["music"]?.changesAudio, false)
+    }
+
+    func testBypassedRackIsInactive() {
+        var rack = EffectRack()
+        rack.delay.enabled = true
+        XCTAssertTrue(rack.isActive)
+        rack.bypass = true
+        XCTAssertFalse(rack.isActive)
+    }
+
+    func testReorderKeepsEveryEffect() {
+        var rack = EffectRack()
+        rack.move(.distortion, by: -3)
+        XCTAssertEqual(rack.order, [.distortion, .eq, .reverb, .delay])
+        rack.move(.distortion, by: -1)
+        XCTAssertEqual(rack.order.first, .distortion)
+        rack.order = [.delay, .delay]
+        rack.normaliseOrder()
+        XCTAssertEqual(Set(rack.order), Set(EffectKind.allCases))
+        XCTAssertEqual(rack.order.count, 4)
+    }
+
+    func testTempoSync() {
+        var delay = DelaySettings()
+        delay.synced = true
+        delay.bpm = 120
+        delay.division = .quarter
+        XCTAssertEqual(delay.effectiveTime, 500)
+    }
+
+    func testEffectsPersistPerApp() {
+        let suite = "test.\(UUID().uuidString)"
+        let (defaults, first) = store(suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var rack = EffectRack()
+        rack.eq = EQSettings.presets[1].value
+        first.setEffects(rack, for: "music")
+        let second = SettingsStore(defaults: defaults)
+        XCTAssertEqual(second.effects(for: "music"), rack)
+        XCTAssertEqual(second.effects(for: "browser"), EffectRack())
+
+        let presets = PresetStore(defaults: defaults)
+        let name = presets.save(rack, for: "music")
+        XCTAssertEqual(PresetStore(defaults: defaults).preset(name, for: "music"), rack)
+        XCTAssertNil(presets.preset(name, for: "browser"))
+    }
 }

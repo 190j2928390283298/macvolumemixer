@@ -1,0 +1,10 @@
+{
+  "id": "acid", "name": "Acid Cyber",
+  "tagline": "Black and fluorescent yellow, built for technicians",
+  "panel": "wire", "button": "cut", "knob": "flat", "fader": "cone",
+  "visualiser": "dots", "header": "cyber", "font": "mono", "corner": 2,
+  "backdrop": "grid",
+  "face": "#0A0A02", "faceHigh": "#FFF200", "faceLow": "#6E6800", "text": "#F7EC00", "dim": "#B5AD00",
+  "display": "#000000", "displayText": "#FFF200", "accent": "#D8FF00", "accent2": "#FFF200",
+  "title": "#D9D000", "titleText": "#0A0A00", "window": "#000000"
+}

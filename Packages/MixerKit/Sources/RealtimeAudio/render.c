@@ -17,6 +17,9 @@ void mx_render_init(MXRender *r, double sample_rate, uint32_t tap_buffers,
     atomic_store(&r->target_gain_bits, bits_from_float(1.0f));
     atomic_store(&r->peak_bits, bits_from_float(0.0f));
     atomic_store(&r->heard_signal, false);
+    atomic_store(&r->chain, (MXChain *)NULL);
+    for (uint32_t i = 0; i < MX_SCOPE_SIZE; i++) atomic_store(&r->scope[i], 0u);
+    atomic_store(&r->scope_position, 0u);
     r->gain = 1.0f;
     /* One-pole smoothing with a time constant of about 10 ms. */
     r->ramp = (float)(1.0 - exp(-1.0 / (0.010 * sample_rate)));
@@ -42,6 +45,16 @@ float mx_render_take_peak(MXRender *r)
 bool mx_render_take_signal(MXRender *r)
 {
     return atomic_exchange(&r->heard_signal, false);
+}
+
+void mx_render_copy_scope(MXRender *r, float *out, uint32_t count)
+{
+    if (count > MX_SCOPE_SIZE) count = MX_SCOPE_SIZE;
+    uint32_t end = atomic_load_explicit(&r->scope_position, memory_order_acquire);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t index = (end - count + i) % MX_SCOPE_SIZE;
+        out[i] = float_from_bits(atomic_load_explicit(&r->scope[index], memory_order_relaxed));
+    }
 }
 
 /* Finds output channel `index`, counting across all buffers. */
@@ -117,27 +130,46 @@ OSStatus mx_ioproc(AudioObjectID device, const AudioTimeStamp *now,
     float gain = r->gain;
     float peak = 0.0f;
     bool signal = false;
+    MXChain *chain = r->audible ? atomic_load_explicit(&r->chain, memory_order_acquire) : NULL;
+    uint32_t position = atomic_load_explicit(&r->scope_position, memory_order_relaxed);
 
-    for (uint32_t f = 0; f < frames; f++) {
-        gain += (target - gain) * r->ramp;
-        if (fabsf(target - gain) < 1.0e-4f) gain = target;
+    /* Work in small blocks so the scratch space lives on the stack. */
+    float block_left[256], block_right[256];
+    for (uint32_t start = 0; start < frames; start += 256) {
+        uint32_t n = frames - start < 256 ? frames - start : 256;
+        for (uint32_t i = 0; i < n; i++) {
+            float a = left_in[(start + i) * in_stride];
+            float b = right_in[(start + i) * in_stride];
+            if (a != 0.0f || b != 0.0f) signal = true;
+            block_left[i] = a;
+            block_right[i] = b;
+        }
 
-        float a = left_in[f * in_stride];
-        float b = right_in[f * in_stride];
-        if (a != 0.0f || b != 0.0f) signal = true;
-        a *= gain;
-        b *= gain;
+        /* Effects first, then volume, so muting also silences reverb and echo tails. */
+        if (chain != NULL) mx_chain_process(chain, block_left, block_right, n);
 
-        float magnitude = fmaxf(fabsf(a), fabsf(b));
-        if (magnitude > peak) peak = magnitude;
+        for (uint32_t i = 0; i < n; i++) {
+            uint32_t f = start + i;
+            gain += (target - gain) * r->ramp;
+            if (fabsf(target - gain) < 1.0e-4f) gain = target;
+            float a = block_left[i] * gain;
+            float b = block_right[i] * gain;
 
-        if (mono) {
-            if (left_out != NULL) left_out[f * left_stride] = 0.5f * (a + b);
-        } else {
-            if (left_out != NULL) left_out[f * left_stride] = a;
-            if (right_out != NULL) right_out[f * right_stride] = b;
+            float magnitude = fmaxf(fabsf(a), fabsf(b));
+            if (magnitude > peak) peak = magnitude;
+            atomic_store_explicit(&r->scope[position % MX_SCOPE_SIZE],
+                                  bits_from_float(0.5f * (a + b)), memory_order_relaxed);
+            position++;
+
+            if (mono) {
+                if (left_out != NULL) left_out[f * left_stride] = 0.5f * (a + b);
+            } else {
+                if (left_out != NULL) left_out[f * left_stride] = a;
+                if (right_out != NULL) right_out[f * right_stride] = b;
+            }
         }
     }
+    atomic_store_explicit(&r->scope_position, position, memory_order_release);
 
     r->gain = gain;
     if (signal) atomic_store_explicit(&r->heard_signal, true, memory_order_relaxed);

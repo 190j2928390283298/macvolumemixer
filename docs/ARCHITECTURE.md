@@ -61,7 +61,36 @@ permission (audio recording), which macOS requires for any tap.
 - `MixerEngine` (Swift): runs on one serial queue; watches processes and devices and applies the plan.
 - App (SwiftUI, with AppKit for windows): never touches Core Audio directly.
 
+## Effects
+
+Each controlled app has its own tap, aggregate device, IOProc and `MXChain`. Audio goes
+tap → that app's chain (in your chosen order) → that app's volume → output. There is no shared bus,
+so one app's reverb cannot reach another app.
+
+- The chain's buffers are allocated once, on the control thread, the first time the app uses an
+  effect. Parameter changes cross to the audio thread through a lock-free triple buffer.
+- With nothing enabled the samples pass through bit for bit.
+- Effects add no buffering delay (reverb pre-delay and echo time are deliberate). A soft limiter
+  keeps boosted signals below full scale.
+- Visualisers read a small ring buffer off the audio thread; the spectrum is computed at 30 Hz on
+  the engine queue.
+- With "Animate apps I haven't changed" on, those apps get a listen-only tap while the mixer is on
+  screen. They are never muted or altered.
+
+## Window movement
+
+`MotionCore` does the physics in screen points; `WindowMotion.swift` feeds it from a display link
+that stops when the window is at rest. Fireworks and sparks are drawn in a separate transparent,
+click-through window.
+
 ## Limitations
+
+- Distortion is not oversampled, so hard settings alias. The reverb is a classic comb and all-pass
+  design, not a convolution reverb.
+- Echo time is limited to 2 seconds.
+- While visualisers or effects are listening, macOS shows its audio recording indicator.
+- The window bounces within the screen it is on; drag it to move it to another screen.
+
 
 - **macOS 14.3 is unproven.** The tap API is declared from 14.2, so it exists on 14.3, but I found
   no confirmed report of it working on 14.2 or 14.3, and popular mixers require 14.4, 15 or later.

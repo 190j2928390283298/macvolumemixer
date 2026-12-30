@@ -98,6 +98,21 @@ int main(void)
     mx_render_set_gain(&r, -1.0f, true); CHECK(r.gain == 0.0f);
     mx_render_set_gain(&r, NAN, true); CHECK(r.gain == 0.0f);
 
+    /* An effect chain changes a controlled session but never a probe. */
+    MXEffectParams params; mx_params_default(&params);
+    params.enabled[MX_FX_DISTORTION] = 1;
+    MXChain *chain = mx_chain_create(48000);
+    mx_chain_set_params(chain, &params);
+    fill(); mx_render_init(&r, 48000, 1, 0, 1, true); atomic_store(&r.chain, chain); run(&r, &in, &o);
+    CHECK(!near(out[last], 0.8f));
+    fill(); mx_render_set_gain(&r, 0.0f, true); run(&r, &in, &o);
+    CHECK(out[last] == 0.0f);                       /* mute silences effects too */
+    fill(); mx_render_init(&r, 48000, 1, 0, 1, false); atomic_store(&r.chain, chain); run(&r, &in, &o);
+    CHECK(out[last] == 0.0f);
+    float scope[8]; mx_render_copy_scope(&r, scope, 8);
+    CHECK(near(scope[7], 0.2f));                    /* listen-only still feeds the visualiser */
+    mx_chain_destroy(chain);
+
     printf(failures ? "%d failure(s)\n" : "DSP tests passed\n", failures);
     return failures ? 1 : 0;
 }

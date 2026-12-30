@@ -1,0 +1,10 @@
+{
+  "id": "cloudscape", "name": "Cloudscape",
+  "tagline": "Silver hardware floating in a blue sky",
+  "panel": "bevel", "button": "square", "knob": "metal", "fader": "grooved",
+  "visualiser": "bars", "header": "deck", "font": "standard", "corner": 4,
+  "backdrop": "sky",
+  "face": "#9BA2B4", "faceHigh": "#E6EAF2", "faceLow": "#474D63", "text": "#0D1020", "dim": "#343A52",
+  "display": "#0B1433", "displayText": "#CFE0FF", "accent": "#39FF4A", "accent2": "#FFB52E",
+  "title": "#20264A", "titleText": "#FFFFFF", "window": "#2A3052"
+}

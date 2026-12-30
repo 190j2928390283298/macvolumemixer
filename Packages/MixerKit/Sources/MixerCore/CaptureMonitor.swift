@@ -20,7 +20,8 @@ public struct CaptureMonitor {
     }
 
     public mutating func observe(app id: String, isPlaying: Bool, sessionRunning: Bool,
-                                 heardSignal: Bool, now: TimeInterval) -> Action {
+                                 heardSignal: Bool, canReportBlocked: Bool = true,
+                                 now: TimeInterval) -> Action {
         if heardSignal {
             isVerified = true
             isBlocked = false
@@ -38,7 +39,7 @@ public struct CaptureMonitor {
         }
         if !isVerified {
             // The session is only listening here, so nothing is muted while we wait.
-            if now - start >= blockedAfter { isBlocked = true }
+            if canReportBlocked && now - start >= blockedAfter { isBlocked = true }
             return .none
         }
         let wait = backoff[id] ?? staleAfter

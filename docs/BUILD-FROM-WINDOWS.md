@@ -32,6 +32,12 @@ git remote add origin https://github.com/YOUR_NAME/volume-mixer.git
 git push -u origin main
 ```
 
+## Which branch to build
+
+`main` holds the plain mixer (1.0). The retro version with effects (2.0) is on the
+`retro-redesign` branch. In Codemagic pick the branch when you start a build; in GitHub Actions use
+the branch selector next to **Run workflow**.
+
 ## Step 3: First build, no Apple account needed
 
 1. Sign up at [codemagic.io](https://codemagic.io) with GitHub and add the repository. Choose the
@@ -107,8 +113,8 @@ For GitHub Actions, add the same names under Settings › Secrets and variables 
 ### 4f. Release
 
 Start workflow **2 - Signed and notarised release** by hand, or push a tag (needs Codemagic's
-GitHub webhook): `git tag v1.0.0 && git push origin v1.0.0`. The result is
-`VolumeMixer-1.0.0.pkg`, signed, notarised and stapled. The build fails if Apple rejects it and
+GitHub webhook): `git tag v2.0.0 && git push origin v2.0.0`. The result is
+`VolumeMixer-2.0.0.pkg`, signed, notarised and stapled. The build fails if Apple rejects it and
 prints Apple's log.
 
 ## What the build does (and how to make the .pkg)

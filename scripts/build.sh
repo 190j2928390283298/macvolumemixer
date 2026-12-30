@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-2.0.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-${PROJECT_BUILD_NUMBER:-${GITHUB_RUN_NUMBER:-1}}}"
 BUNDLE_ID="${BUNDLE_ID:-com.example.volumemixer}"
 ARCHS="${ARCHS:-arm64}"

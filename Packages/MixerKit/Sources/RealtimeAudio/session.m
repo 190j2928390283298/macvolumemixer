@@ -18,6 +18,8 @@ struct MXSession {
     AudioObjectID aggregate;
     AudioDeviceIOProcID proc;
     bool running;
+    double sample_rate;
+    MXChain *chain;
     MXRender render;
 };
 
@@ -150,6 +152,7 @@ int32_t mx_session_create(const uint32_t *process_objects, uint32_t process_coun
             mx_address(kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal);
         AudioObjectGetPropertyData(s->aggregate, &rate_address, 0, NULL, &size, &rate);
 
+        s->sample_rate = rate;
         mx_render_init(&s->render, rate, tap_buffers, stereo[0] - 1, stereo[1] - 1, mutes_original);
 
         status = AudioDeviceCreateIOProcID(s->aggregate, mx_ioproc, &s->render, &s->proc);
@@ -187,12 +190,39 @@ void mx_session_destroy(MXSession *s)
     if (s->proc != NULL) AudioDeviceDestroyIOProcID(s->aggregate, s->proc);
     if (s->aggregate != kAudioObjectUnknown) AudioHardwareDestroyAggregateDevice(s->aggregate);
     if (s->tap != kAudioObjectUnknown) AudioHardwareDestroyProcessTap(s->tap);
+    mx_chain_destroy(s->chain);     /* after the IOProc is gone */
     free(s);
 }
 
 void mx_session_set_gain(MXSession *s, float gain)
 {
     if (s != NULL) mx_render_set_gain(&s->render, gain, !s->running);
+}
+
+bool mx_session_set_effects(MXSession *s, const MXEffectParams *params)
+{
+    if (s == NULL || params == NULL) return false;
+    bool wanted = false;
+    for (int i = 0; i < MX_FX_COUNT; i++) wanted = wanted || (params->enabled[i] && !params->bypass);
+
+    if (s->chain == NULL) {
+        if (!wanted) return true;              /* don't allocate buffers nobody will use */
+        s->chain = mx_chain_create(s->sample_rate);
+        if (s->chain == NULL) return false;
+        mx_chain_set_params(s->chain, params);
+        atomic_store(&s->render.chain, s->chain);
+    } else {
+        mx_chain_set_params(s->chain, params);
+    }
+    return true;
+}
+
+void mx_session_spectrum(MXSession *s, float *bands, uint32_t band_count)
+{
+    if (s == NULL) return;
+    float samples[1024];
+    mx_render_copy_scope(&s->render, samples, 1024);
+    mx_spectrum(samples, 1024, s->sample_rate, bands, band_count);
 }
 
 float mx_session_take_peak(MXSession *s) { return s != NULL ? mx_render_take_peak(&s->render) : 0.0f; }

@@ -7,7 +7,7 @@ import os
 /// results are delivered to the callbacks on the main queue.
 public final class AudioMixerEngine {
     public var onSnapshot: ((MixerSnapshot) -> Void)?
-    public var onLevels: (([String: Float]) -> Void)?
+    public var onMeters: (([String: AppMeter]) -> Void)?
 
     private let queue = DispatchQueue(label: "com.volumemixer.engine", qos: .userInitiated)
     private let log = Logger(subsystem: "com.volumemixer", category: "engine")
@@ -33,6 +33,9 @@ public final class AudioMixerEngine {
     private var device: AudioObjectID?
     private var deviceFormat = ""
     private var uiVisible = false
+    private var visualsEnabled = true
+    private var listenToAll = true
+    private var tick = 0
     private var refreshScheduled = false
     private var isTesting = false
     private var isStopped = false
@@ -77,9 +80,44 @@ public final class AudioMixerEngine {
 
     public func setUIVisible(_ visible: Bool) {
         queue.async { [self] in
+            guard uiVisible != visible else { return }
             uiVisible = visible
-            if visible { lastPublished = nil; refresh() }
+            updateTimerRate()
+            if visible { lastPublished = nil }
+            refresh()
         }
+    }
+
+    /// `listenToAll` also taps untouched apps (without muting them) so their visualisers move.
+    public func setVisuals(enabled: Bool, listenToAll: Bool) {
+        queue.async { [self] in
+            visualsEnabled = enabled
+            self.listenToAll = listenToAll
+            updateTimerRate()
+            if !enabled { publishMeters(silent: true) }
+            refresh()
+        }
+    }
+
+    public func setEffects(_ rack: EffectRack, for id: String) {
+        queue.async { [self] in
+            store.setEffects(rack, for: id)
+            sessions[id]?.setEffects(store.effects(for: id))
+            failures[id] = nil
+            scheduleRefresh()      // knobs send many changes a second
+        }
+    }
+
+    public func resetEffects() {
+        queue.async { [self] in
+            store.resetAllEffects()
+            sessions.removeAll()
+            refresh()
+        }
+    }
+
+    public func setRememberEffects(_ value: Bool) {
+        queue.async { [self] in store.rememberEffects = value }
     }
 
     // MARK: - Commands
@@ -234,19 +272,25 @@ public final class AudioMixerEngine {
         }
     }
 
+    private var metering: Bool { uiVisible && visualsEnabled }
+
     private func startTimer() {
         let source = DispatchSource.makeTimerSource(queue: queue)
-        source.schedule(deadline: .now() + 0.1, repeating: 0.1, leeway: .milliseconds(20))
-        var tick = 0
         source.setEventHandler { [weak self] in
             guard let self else { return }
-            tick += 1
-            // Meters at 10 Hz while visible; a rescan about 3 times a second in the background.
-            if self.uiVisible { self.publishLevels() }
-            if tick % (self.uiVisible ? 5 : 3) == 0 { self.refresh() }
+            self.tick += 1
+            // Meters at 30 Hz while they can be seen; a rescan a few times a second.
+            if self.metering { self.publishMeters(silent: false) }
+            if self.tick % (self.metering ? 15 : 3) == 0 { self.refresh() }
         }
-        source.resume()
         timer = source
+        updateTimerRate()
+        source.resume()
+    }
+
+    private func updateTimerRate() {
+        let interval = metering ? 1.0 / 30.0 : 0.1
+        timer?.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(metering ? 4 : 20))
     }
 
     // MARK: - Reconciliation
@@ -268,6 +312,8 @@ public final class AudioMixerEngine {
         guard let device = self.device else { sessions.removeAll(); return }
 
         let plans = planner.plan(groups: groups, setting: { store.setting(for: $0) },
+                                 effects: { store.effects(for: $0) },
+                                 listenToAll: listenToAll && metering,
                                  captureVerified: monitor.isVerified,
                                  existing: Set(sessions.keys), now: now)
 
@@ -287,12 +333,13 @@ public final class AudioMixerEngine {
                 do {
                     session = try TapSession(processIDs: plan.processIDs, device: device, mode: plan.mode)
                 } catch {
-                    report(error, app: id, processes: wanted, now: now)
+                    report(error, app: id, processes: wanted, affectsAudio: plan.changesAudio, now: now)
                     continue
                 }
             }
             guard let session else { continue }
             session.setGain(plan.gain)
+            session.setEffects(store.effects(for: id))
             do {
                 try session.setRunning(plan.running)
                 // Assigned after the new one is running, so the old one covers the gap.
@@ -300,7 +347,7 @@ public final class AudioMixerEngine {
                 failures[id] = nil
             } catch {
                 sessions[id] = nil
-                report(error, app: id, processes: wanted, now: now)
+                report(error, app: id, processes: wanted, affectsAudio: plan.changesAudio, now: now)
             }
         }
         if failures.isEmpty { errorMessage = nil }
@@ -309,7 +356,8 @@ public final class AudioMixerEngine {
             let id = group.identity.id
             guard let session = sessions[id] else { continue }
             let action = monitor.observe(app: id, isPlaying: group.isPlaying, sessionRunning: session.isRunning,
-                                         heardSignal: session.takeSignal(), now: now)
+                                         heardSignal: session.takeSignal(),
+                                         canReportBlocked: plans[id]?.changesAudio == true, now: now)
             if action == .rebuild {
                 log.notice("Rebuilding silent tap for \(id, privacy: .public)")
                 sessions[id] = nil
@@ -317,20 +365,24 @@ public final class AudioMixerEngine {
         }
     }
 
-    private func report(_ error: Error, app id: String, processes: Set<UInt32>, now: TimeInterval) {
+    private func report(_ error: Error, app id: String, processes: Set<UInt32>,
+                        affectsAudio: Bool, now: TimeInterval) {
         let detail = (error as? TapError)?.description ?? error.localizedDescription
         log.error("Tap for \(id, privacy: .public) failed: \(detail, privacy: .public)")
         failures[id] = (processes, now)
+        guard affectsAudio else { return }      // a missing visualiser is not worth a warning
         errorMessage = "Couldn't control one app (Core Audio error \(detail)). "
             + "If your output is a Multi-Output or Aggregate Device, choose a single device instead."
     }
 
-    private func publishLevels() {
-        var levels: [String: Float] = [:]
-        for (id, session) in sessions where session.isRunning && session.mode == .control {
-            levels[id] = session.takePeak()
+    private func publishMeters(silent: Bool) {
+        var meters: [String: AppMeter] = [:]
+        if !silent && !isTesting {
+            for (id, session) in sessions where session.isRunning {
+                meters[id] = AppMeter(level: session.takePeak(), bands: session.spectrum(bands: AppMeter.bandCount))
+            }
         }
-        DispatchQueue.main.async { [weak self] in self?.onLevels?(levels) }
+        DispatchQueue.main.async { [weak self] in self?.onMeters?(meters) }
     }
 
     private func publish(now: TimeInterval) {
@@ -342,7 +394,8 @@ public final class AudioMixerEngine {
             let setting = store.setting(for: group.identity.id)
             let app = MixerApp(id: group.identity.id, name: group.identity.name,
                                bundlePath: group.identity.bundlePath, volume: setting.volume,
-                               isMuted: setting.isMuted, isPlaying: group.isPlaying)
+                               isMuted: setting.isMuted, isPlaying: group.isPlaying,
+                               effects: store.effects(for: group.identity.id))
             if autoDetect || store.knownApps.contains(app.id) {
                 snapshot.apps.append(app)
             } else {
@@ -360,7 +413,7 @@ public final class AudioMixerEngine {
             snapshot.captureStatus = .blocked
         } else if sessions.values.contains(where: { $0.mode == .control }) {
             snapshot.captureStatus = .active
-        } else if !sessions.isEmpty {
+        } else if !sessions.isEmpty && !monitor.isVerified {
             snapshot.captureStatus = .verifying
         }
         snapshot.errorMessage = errorMessage

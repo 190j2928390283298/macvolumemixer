@@ -7,6 +7,8 @@ The project was written on Linux, with no Mac, no macOS SDK and no Swift compile
 | Check | Result |
 |---|---|
 | Real-time callback tests (`scripts/test-dsp.sh`, gcc, against stand-in Core Audio types) | Pass, also with AddressSanitizer and UBSan |
+| Effects tests: isolation between chains, untouched passthrough, EQ against its curve, echo timing, reverb decay, fuzzed settings | Pass, also with AddressSanitizer, UBSan and ThreadSanitizer |
+| Window physics and particle tests: screen edges, fling and glide, screen changes, particle limit | Pass, also with AddressSanitizer and UBSan |
 | Swift and Objective-C syntax parse (tree-sitter; grammar only, no types) | No errors |
 | Plist, YAML, XML files parse | Pass |
 | shellcheck on scripts | Two minor style warnings |
@@ -41,3 +43,21 @@ Do the first two before anything else.
 | 15 | Light and dark mode | Readable in both |
 | 16 | Install, upgrade, uninstall | All succeed |
 | 17 | Activity Monitor, idle and while adjusting | Low CPU |
+
+### Effects, looks and movement
+
+| # | Test | Expected |
+|---|---|---|
+| 18 | Reverb on a music app while a video plays | Only the music echoes |
+| 19 | Each effect alone, then reordered; BYPASS | Audible changes; bypass sounds exactly like the original |
+| 20 | Save a preset, quit, reopen | Effects and preset return for that app only |
+| 21 | Drag knobs and EQ sliders during playback | No clicks, dropouts or stuck controls |
+| 22 | Open the mixer | It bounces, with a squash and fireworks at each edge |
+| 23 | Move the pointer onto it | It waits; controls are easy to use |
+| 24 | Drag the title bar and let go while moving | Bouncing stops; the window glides and slows |
+| 25 | Dock at bottom, left and right; second display | Never hidden behind the Dock or menu bar |
+| 26 | All three skins; own HEIC and PNG background; restart | Look and picture are kept |
+| 27 | Turn on Reduce Motion | No movement or particles; everything still works |
+| 28 | Right-click an app; every dropdown; tooltips | Skinned menus appear inside the window |
+| 29 | Activity Monitor: bouncing with three apps with effects | Smooth, with moderate CPU use |
+| 30 | Keyboard only, then VoiceOver | Faders and knobs adjust with arrows and are announced |

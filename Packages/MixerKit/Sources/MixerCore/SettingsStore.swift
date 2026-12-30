@@ -7,20 +7,58 @@ public final class SettingsStore {
         static let known = "knownApps"
         static let remember = "rememberVolumes"
         static let autoDetect = "autoDetectApps"
+        static let effects = "appEffects"
+        static let rememberEffects = "rememberEffects"
     }
 
     private let defaults: UserDefaults
     private var settings: [String: AppVolumeSetting] = [:]
+    private var racks: [String: EffectRack] = [:]
     public private(set) var knownApps: Set<String>
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Key.remember: true, Key.autoDetect: true])
+        defaults.register(defaults: [Key.remember: true, Key.autoDetect: true, Key.rememberEffects: true])
         knownApps = Set(defaults.stringArray(forKey: Key.known) ?? [])
         if defaults.bool(forKey: Key.remember), let data = defaults.data(forKey: Key.settings),
            let decoded = try? JSONDecoder().decode([String: AppVolumeSetting].self, from: data) {
             settings = decoded
         }
+        if defaults.bool(forKey: Key.rememberEffects), let data = defaults.data(forKey: Key.effects),
+           let decoded = try? JSONDecoder().decode([String: EffectRack].self, from: data) {
+            racks = decoded.mapValues { rack in
+                var rack = rack
+                rack.normaliseOrder()
+                return rack
+            }
+        }
+    }
+
+    public var rememberEffects: Bool {
+        get { defaults.bool(forKey: Key.rememberEffects) }
+        set {
+            defaults.set(newValue, forKey: Key.rememberEffects)
+            if newValue { saveEffects() } else { defaults.removeObject(forKey: Key.effects) }
+        }
+    }
+
+    public func effects(for id: String) -> EffectRack {
+        racks[id] ?? EffectRack()
+    }
+
+    public func setEffects(_ rack: EffectRack, for id: String) {
+        racks[id] = rack == EffectRack() ? nil : rack
+        saveEffects()
+    }
+
+    public func resetAllEffects() {
+        racks = [:]
+        saveEffects()
+    }
+
+    private func saveEffects() {
+        guard rememberEffects, let data = try? JSONEncoder().encode(racks) else { return }
+        defaults.set(data, forKey: Key.effects)
     }
 
     public var rememberVolumes: Bool {
