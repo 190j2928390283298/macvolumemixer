@@ -12,7 +12,7 @@ so **nothing extra is needed** for driver signing or installation, and no provis
 - The build uses Xcode 16.4.
 
 **Alternative:** GitHub Actions, already configured in `.github/workflows/build.yml` (macOS 15
-runner). Use either one; both call the same `scripts/build.sh`.
+Intel runner, cross-compiling for Apple Silicon). Use either one; both call the same `scripts/build.sh`.
 
 ## Step 1: Install tools
 

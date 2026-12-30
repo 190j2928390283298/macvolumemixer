@@ -10,7 +10,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel runner: it cross-compiles the arm64 app, and Apple Silicon runners can queue
+    # until the job is cancelled. Unit tests run natively on the runner.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       BUNDLE_ID: com.example.volumemixer
