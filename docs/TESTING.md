@@ -1,0 +1,43 @@
+# Testing status
+
+The project was written on Linux, with no Mac, no macOS SDK and no Swift compiler.
+
+## Checked
+
+| Check | Result |
+|---|---|
+| Real-time callback tests (`scripts/test-dsp.sh`, gcc, against stand-in Core Audio types) | Pass, also with AddressSanitizer and UBSan |
+| Swift and Objective-C syntax parse (tree-sitter; grammar only, no types) | No errors |
+| Plist, YAML, XML files parse | Pass |
+| shellcheck on scripts | Two minor style warnings |
+
+## Not checked
+
+- **Compiling** any Swift or Objective-C.
+- The `MixerCore` unit tests: written, never run. CI runs them.
+- `scripts/build.sh`, Codemagic, GitHub Actions, signing, notarisation, the installer.
+- Every behaviour of the running app.
+
+## On a real Mac (ideally macOS 14.3)
+
+Do the first two before anything else.
+
+| # | Test | Expected |
+|---|---|---|
+| 1 | Launch | Window and menu bar icon appear, no crash |
+| 2 | Settings › Audio › Run Audio Test (twice if prompted) | Tone gets quieter halfway |
+| 3 | Play music and a browser video | Both listed with names and icons |
+| 4 | Set music to 30 % | Only music gets quieter, with no echo or doubled sound |
+| 5 | Mute the browser | Music carries on |
+| 6 | Pause for 2 minutes, resume | Level still applied; Mac can sleep while paused |
+| 7 | Quit mixer while adjusting | Apps return to normal volume |
+| 8 | Reopen the mixer | Saved volumes and mutes apply |
+| 9 | Switch output: speakers, Bluetooth, USB or HDMI | Audio follows; headset stays in high quality |
+| 10 | Quit and reopen a playing app; open more browser tabs | No stuck silence |
+| 11 | Sleep and wake | Still works |
+| 12 | Deny the permission | Warning appears; no app is silenced |
+| 13 | Menu bar sliders, Settings, Quit | All work |
+| 14 | Launch at login and Start minimised, then log out and in | Only the menu bar icon appears |
+| 15 | Light and dark mode | Readable in both |
+| 16 | Install, upgrade, uninstall | All succeed |
+| 17 | Activity Monitor, idle and while adjusting | Low CPU |

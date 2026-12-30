@@ -1,0 +1,39 @@
+# XcodeGen description of the Xcode project. CI runs `xcodegen generate` to create
+# VolumeMixer.xcodeproj, so there is no hand-edited project file to maintain.
+name: VolumeMixer
+options:
+  deploymentTarget:
+    macOS: "14.3"
+packages:
+  MixerKit:
+    path: Packages/MixerKit
+targets:
+  VolumeMixer:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+      - path: App/Resources/Assets.xcassets
+    dependencies:
+      - package: MixerKit
+        product: MixerCore
+      - package: MixerKit
+        product: MixerEngine
+    settings:
+      base:
+        PRODUCT_NAME: VolumeMixer
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.volumemixer
+        INFOPLIST_FILE: App/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: App/Resources/VolumeMixer.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        ARCHS: arm64
+        ENABLE_HARDENED_RUNTIME: YES
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+schemes:
+  VolumeMixer:
+    build:
+      targets:
+        VolumeMixer: all

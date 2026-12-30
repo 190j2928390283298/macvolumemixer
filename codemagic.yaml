@@ -1,0 +1,46 @@
+definitions:
+  environment: &environment
+    xcode: 16.4
+    vars:
+      BUNDLE_ID: com.example.volumemixer   # change to your own reverse-DNS identifier
+      VERSION: 1.0.0
+      ARCHS: arm64                         # "arm64 x86_64" for a Universal build
+  scripts: &scripts
+    - name: Test, build and package
+      script: bash scripts/build.sh
+
+workflows:
+  unsigned:
+    name: 1 - Test build (no Apple account needed)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment: *environment
+    scripts: *scripts
+    artifacts:
+      - dist/*
+
+  release:
+    name: 2 - Signed and notarised release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: 16.4
+      groups:
+        - signing   # APP_CERT_P12_BASE64, INSTALLER_CERT_P12_BASE64, CERT_PASSWORD, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
+      vars:
+        BUNDLE_ID: com.example.volumemixer
+        VERSION: 1.0.0
+        ARCHS: arm64
+    triggering:
+      events:
+        - tag
+    scripts:
+      - name: Check that signing secrets are present
+        script: |
+          for name in APP_CERT_P12_BASE64 INSTALLER_CERT_P12_BASE64 CERT_PASSWORD ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            [ -n "${!name:-}" ] || { echo "Missing variable: $name"; exit 1; }
+          done
+      - name: Test, build, sign and notarise
+        script: bash scripts/build.sh
+    artifacts:
+      - dist/*

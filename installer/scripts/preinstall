@@ -1,0 +1,4 @@
+#!/bin/sh
+# Quit a running copy so an upgrade replaces it cleanly. Never fail the install.
+/usr/bin/pkill -x VolumeMixer >/dev/null 2>&1
+exit 0

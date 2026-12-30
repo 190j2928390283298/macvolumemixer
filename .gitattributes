@@ -1,0 +1,3 @@
+# Windows must not convert these to CRLF: the Mac build would fail.
+* text=auto eol=lf
+*.png binary
