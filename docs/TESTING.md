@@ -56,8 +56,8 @@ Do the first two before anything else.
 | 23 | Move the pointer onto it | It waits; controls are easy to use |
 | 24 | Drag the title bar and let go while moving | Bouncing stops; the window glides and slows |
 | 25 | Dock at bottom, left and right; second display | Never hidden behind the Dock or menu bar |
-| 26 | All three skins; own HEIC and PNG background; restart | Look and picture are kept |
+| 26 | Own HEIC and PNG background; restart; restore the sky | The picture is kept, then removed |
 | 27 | Turn on Reduce Motion | No movement or particles; everything still works |
-| 28 | Right-click an app; every dropdown; tooltips | Skinned menus appear inside the window |
+| 28 | Right-click an app; every dropdown; tooltips | Styled menus appear inside the window |
 | 29 | Activity Monitor: bouncing with three apps with effects | Smooth, with moderate CPU use |
 | 30 | Keyboard only, then VoiceOver | Faders and knobs adjust with arrows and are announced |

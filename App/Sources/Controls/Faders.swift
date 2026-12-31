@@ -109,15 +109,11 @@ struct Fader: View {
     }
 
     private var capSize: CGSize {
-        switch skin.fader {
-        case .grooved: vertical ? CGSize(width: 16, height: 11) : CGSize(width: 13, height: 17)
-        case .bulb: CGSize(width: 16, height: 16)
-        case .cone: vertical ? CGSize(width: 16, height: 13) : CGSize(width: 13, height: 17)
-        }
+        vertical ? CGSize(width: 16, height: 11) : CGSize(width: 13, height: 17)
     }
 
     private func track(size: CGSize, position: Double) -> some View {
-        let thickness: CGFloat = skin.fader == .cone ? 3 : 7
+        let thickness: CGFloat = 7
         return ZStack(alignment: vertical ? .bottom : .leading) {
             Capsule().fill(skin.color(\.display))
             Capsule()
@@ -131,32 +127,14 @@ struct Fader: View {
         .position(x: size.width / 2, y: size.height / 2)
     }
 
-    @ViewBuilder private var capView: some View {
-        switch skin.fader {
-        case .grooved:
-            ZStack {
-                SkinSurface(pressed: false)
-                VStack(spacing: 1.5) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        Rectangle().fill(skin.color(\.faceLow)).frame(width: 7, height: 1)
-                    }
+    private var capView: some View {
+        ZStack {
+            SkinSurface(pressed: false)
+            VStack(spacing: 1.5) {
+                ForEach(0..<3, id: \.self) { _ in
+                    Rectangle().fill(skin.color(\.faceLow)).frame(width: 7, height: 1)
                 }
             }
-        case .bulb:
-            Circle()
-                .fill(RadialGradient(colors: [.white, skin.color(\.accent), skin.color(\.faceLow)],
-                                     center: .init(x: 0.35, y: 0.3), startRadius: 0, endRadius: 11))
-                .overlay(Circle().strokeBorder(.black.opacity(0.5), lineWidth: 1))
-        case .cone:
-            Path { p in
-                let c = capSize
-                p.move(to: CGPoint(x: c.width / 2, y: 0))
-                p.addLine(to: CGPoint(x: c.width, y: c.height))
-                p.addLine(to: CGPoint(x: 0, y: c.height))
-                p.closeSubpath()
-            }
-            .fill(skin.color(\.accent2))
-            .overlay(Rectangle().fill(.black).frame(height: 1.5).offset(y: 2))
         }
     }
 }
@@ -231,24 +209,13 @@ struct Knob: View {
 
     @ViewBuilder private var dial: some View {
         ZStack {
-            switch skin.knob {
-            case .metal:
-                Circle().fill(AngularGradient(
-                    colors: [skin.color(\.faceHigh), skin.color(\.faceLow), skin.color(\.faceHigh),
-                             skin.color(\.faceLow), skin.color(\.faceHigh)], center: .center))
-                Circle().fill(skin.color(\.face)).padding(5)
-                Circle().strokeBorder(.black.opacity(0.6), lineWidth: 1)
-            case .glossy:
-                Circle().fill(RadialGradient(colors: [skin.color(\.faceHigh), skin.color(\.faceLow)],
-                                             center: .init(x: 0.4, y: 0.35), startRadius: 0, endRadius: 22))
-                Circle().strokeBorder(skin.color(\.text), lineWidth: 2)
-            case .flat:
-                Circle().fill(skin.color(\.display))
-                Circle().strokeBorder(skin.color(\.accent2), lineWidth: 2)
-                Circle().strokeBorder(skin.color(\.faceLow), lineWidth: 1).padding(6)
-            }
+            Circle().fill(AngularGradient(
+                colors: [skin.color(\.faceHigh), skin.color(\.faceLow), skin.color(\.faceHigh),
+                         skin.color(\.faceLow), skin.color(\.faceHigh)], center: .center))
+            Circle().fill(skin.color(\.face)).padding(5)
+            Circle().strokeBorder(.black.opacity(0.6), lineWidth: 1)
             Capsule()
-                .fill(skin.knob == .metal ? Color.black : skin.color(\.accent))
+                .fill(Color.black)
                 .frame(width: 3, height: 11)
                 .offset(y: -9)
         }

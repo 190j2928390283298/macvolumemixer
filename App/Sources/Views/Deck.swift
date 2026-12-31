@@ -2,18 +2,10 @@ import MixerCore
 import MixerEngine
 import SwiftUI
 
-/// The top unit of the mixer. Each skin builds it differently.
+/// The top unit of the mixer: master display and output.
 struct DeckView: View {
     @Environment(MixerModel.self) var model
     @Environment(\.skin) var skin
-
-    var body: some View {
-        switch skin.header {
-        case .deck: classic
-        case .alien: alien
-        case .cyber: cyber
-        }
-    }
 
     private var volumeText: String {
         guard let volume = model.snapshot.masterVolume else { return "--" }
@@ -29,7 +21,7 @@ struct DeckView: View {
         model.snapshot.apps.filter { model.rack(for: $0).isActive }.count
     }
 
-    private var classic: some View {
+    var body: some View {
         RetroPanel(title: "Master") {
             VStack(spacing: 8) {
                 LCD {
@@ -51,43 +43,6 @@ struct DeckView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                MasterStrip()
-            }
-        }
-    }
-
-    private var alien: some View {
-        RetroPanel(title: nil) {
-            VStack(spacing: 6) {
-                MascotView().frame(height: 176)
-                LCD {
-                    Marquee(text: playingText, width: 44, pixel: 1.5, color: skin.color(\.displayText),
-                            moving: model.visual.motionAmount > 0)
-                        .frame(maxWidth: .infinity)
-                }
-                MasterStrip()
-            }
-        }
-    }
-
-    private var cyber: some View {
-        RetroPanel(title: "Signal core") {
-            VStack(spacing: 7) {
-                HStack(spacing: 6) {
-                    LCD {
-                        VStack(alignment: .leading, spacing: 5) {
-                            PixelText("OUT", pixel: 1.5, color: skin.color(\.displayText))
-                            PixelText(volumeText, pixel: 4, color: skin.color(\.accent))
-                            PixelText("FX:\(effectsCount) APP:\(model.snapshot.apps.count)", pixel: 1,
-                                      color: skin.color(\.displayText))
-                        }
-                        .frame(width: 100, height: 58, alignment: .leading)
-                    }
-                    LCD {
-                        SpectrumView(bands: model.meters.bands).frame(height: 58)
-                    }
-                }
-                PixelAlienRow(playing: model.snapshot.apps.map(\.isPlaying))
                 MasterStrip()
             }
         }

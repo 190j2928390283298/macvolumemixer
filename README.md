@@ -5,9 +5,9 @@ dressed as a piece of multimedia software from 2002. Swift and SwiftUI on Apple'
 process taps. No audio driver, no kernel extension, no restart.
 
 - Volume, mute, EQ, reverb, delay and distortion, separately for every app
-- Three skins: Cloudscape, Radioactive Alien, Acid Cyber, plus your own background picture
+- A sky-blue look with silver panels, plus your own background picture
 - A window that bounces like a DVD logo, throws pixel fireworks, and glides when you push it
-- Click sparks, a reactive alien mascot and spectrum displays fed by the real audio
+- Click sparks and spectrum displays fed by the real audio
 
 > **Status: source complete, not yet compiled or run on a Mac.** See [docs/TESTING.md](docs/TESTING.md)
 > before giving it to anyone.
@@ -31,11 +31,10 @@ process taps. No audio driver, no kernel extension, no restart.
 ## Layout
 
 ```
-App/Sources/Look/         Skin loader, settings, backgrounds, pixel font
+App/Sources/Look/         Colours, settings, backgrounds, pixel font
 App/Sources/Controls/     Skinned buttons, faders, knobs, menus, visualisers
 App/Sources/Motion/       Window movement, drag handle, particle overlay
 App/Sources/Views/        Mixer, effects rack, mascot, menu bar, options
-App/Resources/Skins/      The three skin files
 App/Resources/Art/        Original sky background (regenerate with scripts/art)
 Packages/MixerKit/
   Sources/RealtimeAudio/  C and Objective-C: tap, aggregate device, real-time callback, effects
@@ -61,8 +60,7 @@ codemagic.yaml            Codemagic workflows
   saved volumes and the recording permission are tied to it.
 - **Compatibility:** the deployment target is 14.3 in `project.yml`, `Package.swift`, `Info.plist`
   and `installer/distribution.xml`. The compiler rejects newer APIs that lack an availability check.
-- **Skins:** colours and control styles are in `App/Resources/Skins/*.json`. A fourth skin needs a
-  JSON file and its name in `Skin.allIDs`.
+- **Colours:** all in `App/Sources/Look/Skin.swift`.
 - **Real-time code:** `render.c` and `effects.c` must never allocate, lock or call into Swift or Objective-C.
   Run `bash scripts/test-dsp.sh` after changing it.
 - **Logs:** Console.app, filter on subsystem `com.volumemixer`.

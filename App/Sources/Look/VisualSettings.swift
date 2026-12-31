@@ -2,11 +2,10 @@ import AppKit
 import Observation
 
 enum BackgroundSource: String, CaseIterable {
-    case skin, sky, custom
+    case sky, custom
 
     var title: String {
         switch self {
-        case .skin: "Match the skin"
         case .sky: "Blue sky"
         case .custom: "My picture"
         }
@@ -23,8 +22,7 @@ enum BackgroundFit: String, CaseIterable {
 @MainActor
 @Observable
 final class VisualSettings {
-    var skinID = "cloudscape" { didSet { save(skinID, "skin") } }
-    var background = BackgroundSource.skin { didSet { save(background.rawValue, "background") } }
+    var background = BackgroundSource.sky { didSet { save(background.rawValue, "background") } }
     var backgroundFit = BackgroundFit.fill { didSet { save(backgroundFit.rawValue, "backgroundFit") } }
     var backgroundX = 0.0 { didSet { save(backgroundX, "backgroundX") } }
     var backgroundY = 0.0 { didSet { save(backgroundY, "backgroundY") } }
@@ -68,8 +66,7 @@ final class VisualSettings {
         let d = UserDefaults.standard
         func bool(_ key: String, _ fallback: Bool) -> Bool { d.object(forKey: key) as? Bool ?? fallback }
         func number(_ key: String, _ fallback: Double) -> Double { d.object(forKey: key) as? Double ?? fallback }
-        skinID = d.string(forKey: "skin") ?? "cloudscape"
-        background = d.string(forKey: "background").flatMap { BackgroundSource(rawValue: $0) } ?? .skin
+        background = d.string(forKey: "background").flatMap { BackgroundSource(rawValue: $0) } ?? .sky
         backgroundFit = d.string(forKey: "backgroundFit").flatMap { BackgroundFit(rawValue: $0) } ?? .fill
         backgroundX = number("backgroundX", 0)
         backgroundY = number("backgroundY", 0)
@@ -91,8 +88,7 @@ final class VisualSettings {
     }
 
     func reset() {
-        skinID = "cloudscape"
-        background = .skin
+        background = .sky
         backgroundFit = .fill
         backgroundX = 0
         backgroundY = 0

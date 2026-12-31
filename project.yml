@@ -14,7 +14,6 @@ targets:
     sources:
       - path: App/Sources
       - path: App/Resources/Assets.xcassets
-      - path: App/Resources/Skins
       - path: App/Resources/Art
     dependencies:
       - package: MixerKit

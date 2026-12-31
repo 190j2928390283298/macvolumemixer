@@ -90,29 +90,6 @@ private struct LooksSettings: View {
         let visual = model.visual
         @Bindable var v = model.visual
 
-        OptionGroup(title: "Skin") {
-            ForEach(Skin.all) { option in
-                Button {
-                    visual.skinID = option.id
-                } label: {
-                    HStack(spacing: 8) {
-                        LED(on: visual.skinID == option.id, color: skin.color(\.accent))
-                        HStack(spacing: 0) {
-                            ForEach([option.face, option.faceHigh, option.display, option.accent], id: \.self) { hex in
-                                Rectangle().fill(Color(hex: hex)).frame(width: 12, height: 16)
-                            }
-                        }
-                        .border(.black)
-                        Text(option.name)
-                        Text(option.tagline).font(skin.uiFont(10, .regular)).lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
-                }
-                .buttonStyle(RetroButtonStyle(minWidth: 380, height: 26))
-                .accessibilityAddTraits(visual.skinID == option.id ? .isSelected : [])
-            }
-        }
-
         OptionGroup(title: "Background") {
             HStack {
                 RetroDropdown(title: visual.background.title, label: "Background", width: 120) {

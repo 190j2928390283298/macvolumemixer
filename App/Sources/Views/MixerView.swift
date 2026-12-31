@@ -163,7 +163,6 @@ private struct AppList: View {
     private func message(_ title: String, _ text: String) -> some View {
         RetroPanel(title: title) {
             VStack(spacing: 8) {
-                PixelAlienRow(playing: [false, false, false]).frame(width: 90)
                 Text(text).font(skin.uiFont(12))
             }
             .frame(maxWidth: .infinity)
@@ -184,10 +183,6 @@ private struct Footer: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .overlay { DragHandle(motion: model.motion) }
-                Button("SKIN") { model.cycleSkin() }
-                    .buttonStyle(RetroButtonStyle())
-                    .retroTip("Next skin")
-                    .accessibilityLabel("Switch to the next skin")
                 Button("OPTIONS") { model.openSettings() }
                     .buttonStyle(RetroButtonStyle())
             }

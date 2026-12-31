@@ -174,13 +174,7 @@ final class MixerModel {
 
     // MARK: - Looks
 
-    var skin: Skin { Skin.named(visual.skinID) }
-
-    func cycleSkin() {
-        let ids = Skin.allIDs
-        let index = ids.firstIndex(of: visual.skinID) ?? 0
-        visual.skinID = ids[(index + 1) % ids.count]
-    }
+    var skin: Skin { Skin() }
 
     /// Keeps an open effects rack on screen after its app goes quiet.
     func lastSeen(_ id: String) -> MixerApp? {
@@ -202,7 +196,7 @@ final class MixerModel {
 
     func restoreDefaultBackground() {
         backdrop.remove()
-        visual.background = .skin
+        visual.background = .sky
         visual.backgroundX = 0
         visual.backgroundY = 0
         visual.backgroundDim = 0

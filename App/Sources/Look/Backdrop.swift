@@ -85,18 +85,11 @@ struct BackdropView: View {
     var body: some View {
         let visual = model.visual
         ZStack {
-            switch visual.background {
-            case .custom where model.backdrop.custom != nil:
+            if visual.background == .custom, let custom = model.backdrop.custom {
                 skin.color(\.window)
-                picture(model.backdrop.custom!)
-            case .sky:
+                picture(custom)
+            } else {
                 skySurface
-            default:
-                switch skin.backdrop {
-                case .sky: skySurface
-                case .slime: SlimeBackdrop()
-                case .grid: GridBackdrop()
-                }
             }
             Color.black.opacity(visual.backgroundDim)
         }
@@ -128,50 +121,5 @@ struct BackdropView: View {
                 .position(x: size.width / 2 + x, y: size.height / 2 + y)
         }
         .clipped()
-    }
-}
-
-private struct SlimeBackdrop: View {
-    var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
-                Gradient(colors: [Color(hex: "#174D00"), Color(hex: "#041200")]),
-                startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            // A fixed scatter of bubbles.
-            for i in 0..<38 {
-                let x = CGFloat((i * 137) % 101) / 101 * size.width
-                let y = CGFloat((i * 71) % 97) / 97 * size.height
-                let r = CGFloat(8 + (i * 29) % 46)
-                let bubble = Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
-                context.fill(bubble, with: .radialGradient(
-                    Gradient(colors: [Color(hex: "#7CFF00").opacity(0.22), .clear]),
-                    center: CGPoint(x: x - r / 3, y: y - r / 3), startRadius: 0, endRadius: r * 1.3))
-                context.stroke(bubble, with: .color(Color(hex: "#B6FF00").opacity(0.18)), lineWidth: 1)
-            }
-        }
-    }
-}
-
-private struct GridBackdrop: View {
-    var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
-            var lines = Path()
-            for x in stride(from: CGFloat(0), through: size.width, by: 16) {
-                lines.move(to: CGPoint(x: x, y: 0))
-                lines.addLine(to: CGPoint(x: x, y: size.height))
-            }
-            for y in stride(from: CGFloat(0), through: size.height, by: 16) {
-                lines.move(to: CGPoint(x: 0, y: y))
-                lines.addLine(to: CGPoint(x: size.width, y: y))
-            }
-            context.stroke(lines, with: .color(Color(hex: "#FFF200").opacity(0.14)), lineWidth: 1)
-            for i in 0..<60 {
-                let x = CGFloat((i * 53) % 61) * size.width / 61
-                let y = CGFloat((i * 89) % 67) * size.height / 67
-                context.fill(Path(CGRect(x: x, y: y, width: 3, height: 3)),
-                             with: .color(Color(hex: "#D8FF00").opacity(0.35)))
-            }
-        }
     }
 }

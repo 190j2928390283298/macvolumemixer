@@ -35,7 +35,7 @@ If you hear nothing:
 - macOS may show a recording indicator while the mixer is listening to apps. Nothing is recorded.
 - Click **FX** on an app for its equaliser, reverb, echo and distortion.
 - The window bounces when it opens. Drag its title bar to stop it; **DVD** starts it again.
-  Skins, backgrounds, movement and sparks are under **Options**.
+  Backgrounds, movement and sparks are under **Options**.
 
 ## Updating
 
