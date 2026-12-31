@@ -2,20 +2,12 @@ import AppKit
 import Observation
 
 enum BackgroundSource: String, CaseIterable {
-    case sky, custom
-
-    var title: String {
-        switch self {
-        case .sky: "Blue sky"
-        case .custom: "My picture"
-        }
-    }
+    /// `desktop` draws no background, so the player sits on the desktop in its own shape.
+    case sky, custom, desktop
 }
 
 enum BackgroundFit: String, CaseIterable {
     case fill, fit
-
-    var title: String { self == .fill ? "Fill" : "Fit" }
 }
 
 /// Look and movement preferences. Audio preferences live in the engine.
@@ -27,6 +19,9 @@ final class VisualSettings {
     var backgroundX = 0.0 { didSet { save(backgroundX, "backgroundX") } }
     var backgroundY = 0.0 { didSet { save(backgroundY, "backgroundY") } }
     var backgroundDim = 0.0 { didSet { save(backgroundDim, "backgroundDim") } }
+
+    /// 0 normal, 1 large, 2 double. Reduced automatically on small screens.
+    var playerSize = 2 { didSet { save(playerSize, "playerSize") } }
 
     var bounceOnLaunch = true { didSet { save(bounceOnLaunch, "bounceOnLaunch") } }
     var floatingPhysics = true { didSet { save(floatingPhysics, "floatingPhysics") } }
@@ -71,6 +66,7 @@ final class VisualSettings {
         backgroundX = number("backgroundX", 0)
         backgroundY = number("backgroundY", 0)
         backgroundDim = number("backgroundDim", 0)
+        playerSize = d.object(forKey: "playerSize") as? Int ?? 2
         bounceOnLaunch = bool("bounceOnLaunch", true)
         floatingPhysics = bool("floatingPhysics", true)
         movementIntensity = number("movementIntensity", 0.45)
@@ -93,6 +89,7 @@ final class VisualSettings {
         backgroundX = 0
         backgroundY = 0
         backgroundDim = 0
+        playerSize = 2
         movementIntensity = 0.45
         animationIntensity = 1
         fireworks = true

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compiles and runs the C tests (audio kernel, effects, window physics, particles).
+# Compiles and runs the C tests (audio kernel, effects, window physics, particles, skin).
 # Works on macOS, Linux and Windows (with gcc/clang).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,3 +18,6 @@ if [ -f tests/motion/test_motion.c ]; then
         -lm -o build/test_motion
     ./build/test_motion
 fi
+SKIN=Packages/MixerKit/Sources/SkinKit
+${CC:-cc} $FLAGS -I "$SKIN/include" tests/skin/skin_test.c "$SKIN"/*.c -lm -o build/test_skin
+./build/test_skin

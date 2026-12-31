@@ -6,13 +6,12 @@ struct VolumeMixerApp: App {
 
     var body: some Scene {
         MenuBarExtra("Volume Mixer", systemImage: "slider.vertical.3") {
-            MenuBarView()
-                .environment(appDelegate.model)
+            MenuBarPanel(model: appDelegate.model)
         }
         .menuBarExtraStyle(.window)
         .commands {
             CommandGroup(replacing: .appSettings) {
-                Button("Settings…") { appDelegate.showSettings() }
+                Button("Settings…") { appDelegate.showOptions() }
                     .keyboardShortcut(",")
             }
         }

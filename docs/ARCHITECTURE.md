@@ -59,7 +59,18 @@ permission (audio recording), which macOS requires for any tap.
 - `MixerCore` (Swift): which processes belong to which app, what is saved, when a session should
   exist and run. No audio APIs, so it is unit tested.
 - `MixerEngine` (Swift): runs on one serial queue; watches processes and devices and applies the plan.
-- App (SwiftUI, with AppKit for windows): never touches Core Audio directly.
+- `SkinKit` (C): draws the whole interface into a bitmap, handles hit testing, menus, keyboard focus
+  and the list of controls for VoiceOver, and reports what the user did as a queue of actions.
+- App (AppKit, with SwiftUI only for the menu bar item): shows that bitmap scaled up without
+  smoothing and carries out the actions. It never touches Core Audio directly.
+
+## Interface
+
+The look depends on exact pixels (bitmap fonts, bevels, dithering), which standard controls cannot
+produce, so nothing on screen is a system control except the menu bar icon and the file picker.
+The consequences: VoiceOver sees the controls through accessibility elements that the app builds by
+hand, text is limited to the built-in ASCII font (names are transliterated), and tooltips and menus
+are drawn inside the window.
 
 ## Effects
 

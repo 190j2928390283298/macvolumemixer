@@ -1,21 +1,22 @@
 import AppKit
-import SwiftUI
 
-/// Owns the model and the two AppKit-hosted windows. Managing windows here (not as SwiftUI
-/// scenes) is what lets the app start hidden in the menu bar on macOS 14.
+/// Owns the model and the mixer window. Managing the window here (not as a SwiftUI scene) is
+/// what lets the app start hidden in the menu bar on macOS 14.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = MixerModel()
 
     private var mixerWindow: FloatingWindow?
-    private var settingsWindow: NSWindow?
+    private var mixerView: SkinView?
     private var screenObserver: NSObjectProtocol?
 
-    private static let mixerSize = NSSize(width: 480, height: 660)
+    /// The tallest the mixer gets (with the effects windows open), in skin pixels. Choosing the
+    /// scale from this keeps the player the same size when they are opened.
+    private static let tallest: CGFloat = 430
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.openMixer = { [weak self] in self?.showMixer() }
-        model.openSettings = { [weak self] in self?.showSettings() }
+        model.openOptions = { [weak self] in self?.showOptions() }
         model.closeMixer = { [weak self] in self?.mixerWindow?.close() }
         model.minimiseMixer = { [weak self] in self?.mixerWindow?.miniaturize(nil) }
         screenObserver = NotificationCenter.default.addObserver(
@@ -44,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func showMixer() {
         let first = mixerWindow == nil
         if first {
-            let window = FloatingWindow(contentRect: NSRect(origin: .zero, size: Self.mixerSize),
+            let window = FloatingWindow(contentRect: NSRect(x: 0, y: 0, width: 582, height: 582),
                                         styleMask: [.borderless, .closable, .miniaturizable],
                                         backing: .buffered, defer: false)
             window.title = "Volume Mixer"
@@ -53,12 +54,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.hasShadow = true
             window.isReleasedWhenClosed = false
             window.delegate = self
-            let host = FirstClickHostingView(rootView: MixerView().environment(model))
-            host.sizingOptions = []
-            window.contentView = host
-            window.center()
+            let view = SkinView(controller: SkinController(model: model, compact: false))
+            view.onLayoutChange = { [weak self] in self?.fitMixer() }
+            window.contentView = view
             mixerWindow = window
+            mixerView = view
+            // Bouncing waits while one of the drawn menus is open.
+            model.motion.isBusy = { [weak view] in view?.controller.menuOpen == true }
             model.motion.attach(window)
+            view.refresh()
+            fitMixer()
+            window.center()
         }
         let wasHidden = mixerWindow?.isVisible != true && mixerWindow?.isMiniaturized != true
         fitMixer()
@@ -71,49 +77,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    /// Shrinks the window on small screens and keeps it inside the visible area.
+    func showOptions() {
+        showMixer()
+        model.refreshLoginItem()
+        mixerView?.controller.showOptions()
+        mixerView?.refresh()
+    }
+
+    /// Sizes the window to the skin, keeping its top left corner where it was.
     private func fitMixer() {
-        guard let window = mixerWindow, let area = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
-        let size = NSSize(width: min(Self.mixerSize.width, area.width - 16),
-                          height: min(Self.mixerSize.height, area.height - 16))
+        guard let window = mixerWindow, let view = mixerView,
+              let area = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
+        let skin = view.controller.size
+        guard skin.width > 0, skin.height > 0 else { return }
+        let wanted: CGFloat = [1, 1.5, 2][min(max(model.visual.playerSize, 0), 2)]
+        let room = min((area.width - 8) / skin.width, (area.height - 8) / max(skin.height, Self.tallest))
+        // Half steps keep the pixels even on a Retina display.
+        let scale = max(1, min(wanted, (room * 2).rounded(.down) / 2))
+        view.scale = scale
+        let size = NSSize(width: skin.width * scale, height: skin.height * scale)
         if window.frame.size != size {
-            window.setFrame(NSRect(origin: window.frame.origin, size: size), display: true)
+            let top = window.frame.maxY
+            window.setFrame(NSRect(x: window.frame.minX, y: top - size.height, width: size.width, height: size.height),
+                            display: true)
+            window.invalidateShadow()
         }
         model.motion.keepOnScreen()
     }
 
-    func showSettings() {
-        if settingsWindow == nil {
-            let controller = NSHostingController(rootView: SettingsView().environment(model))
-            let window = NSWindow(contentViewController: controller)
-            window.styleMask = [.titled, .closable]
-            window.title = "Volume Mixer Settings"
-            window.isReleasedWhenClosed = false
-            window.delegate = self
-            window.center()
-            settingsWindow = window
-        }
-        model.refreshLoginItem()
-        present(settingsWindow)
-    }
-
     func windowDidDeminiaturize(_ notification: Notification) {
-        if (notification.object as? NSWindow) === mixerWindow { model.motion.keepOnScreen() }
+        model.motion.keepOnScreen()
     }
 
     func windowWillClose(_ notification: Notification) {
-        let closing = notification.object as? NSWindow
-        let stillOpen = [mixerWindow, settingsWindow].contains { window in
-            guard let window, window !== closing else { return false }
-            return window.isVisible || window.isMiniaturized
-        }
-        // Back to a menu-bar-only app once no window is left.
-        if !stillOpen { NSApp.setActivationPolicy(.accessory) }
+        // Back to a menu-bar-only app once the window is closed.
+        NSApp.setActivationPolicy(.accessory)
     }
 
     private func present(_ window: NSWindow?) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        if let view = mixerView { window?.makeFirstResponder(view) }
     }
 }

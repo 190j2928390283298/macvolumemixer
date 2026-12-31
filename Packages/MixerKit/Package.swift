@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "MixerCore", targets: ["MixerCore"]),
         .library(name: "MixerEngine", targets: ["MixerEngine"]),
         .library(name: "MotionCore", targets: ["MotionCore"]),
+        .library(name: "SkinKit", targets: ["SkinKit"]),
     ],
     targets: [
         // C / Objective-C: process taps, aggregate devices and the real-time callback.
@@ -17,6 +18,8 @@ let package = Package(
         ),
         // Plain C window physics and particles, tested on any OS by scripts/test-dsp.sh.
         .target(name: "MotionCore"),
+        // Plain C renderer for the whole interface, tested on any OS by scripts/test-dsp.sh.
+        .target(name: "SkinKit"),
         // Pure Swift policy and persistence. No audio APIs, fully unit tested.
         .target(name: "MixerCore"),
         // Talks to Core Audio and drives RealtimeAudio according to MixerCore.

@@ -1,7 +1,6 @@
 import AppKit
 import ImageIO
 import Observation
-import SwiftUI
 import UniformTypeIdentifiers
 import os
 
@@ -74,52 +73,5 @@ final class BackdropStore {
         try? FileManager.default.removeItem(at: Self.file)
         custom = nil
         message = nil
-    }
-}
-
-/// The wallpaper behind the floating panels. It is static, so moving the window costs nothing extra.
-struct BackdropView: View {
-    @Environment(MixerModel.self) var model
-    @Environment(\.skin) var skin
-
-    var body: some View {
-        let visual = model.visual
-        ZStack {
-            if visual.background == .custom, let custom = model.backdrop.custom {
-                skin.color(\.window)
-                picture(custom)
-            } else {
-                skySurface
-            }
-            Color.black.opacity(visual.backgroundDim)
-        }
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private var skySurface: some View {
-        if let sky = model.backdrop.sky {
-            picture(sky)
-        } else {
-            LinearGradient(colors: [Color(hex: "#0E48B0"), Color(hex: "#B2DBFA")], startPoint: .top, endPoint: .bottom)
-        }
-    }
-
-    private func picture(_ image: CGImage) -> some View {
-        let visual = model.visual
-        return GeometryReader { geometry in
-            let size = geometry.size
-            let width = CGFloat(image.width), height = CGFloat(image.height)
-            let ratios = (size.width / width, size.height / height)
-            let scale = visual.backgroundFit == .fill ? max(ratios.0, ratios.1) : min(ratios.0, ratios.1)
-            let drawn = CGSize(width: width * scale, height: height * scale)
-            // -1...1 slides the picture across whatever does not fit (or across the spare room).
-            let x = CGFloat(visual.backgroundX) * abs(drawn.width - size.width) / 2
-            let y = CGFloat(visual.backgroundY) * abs(drawn.height - size.height) / 2
-            Image(decorative: image, scale: 1)
-                .resizable()
-                .frame(width: drawn.width, height: drawn.height)
-                .position(x: size.width / 2 + x, y: size.height / 2 + y)
-        }
-        .clipped()
     }
 }

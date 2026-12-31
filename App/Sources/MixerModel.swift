@@ -44,17 +44,12 @@ final class MixerModel {
     private(set) var snapshot = MixerSnapshot()
     /// Effect racks edited this session; the engine's copy is used until then.
     private(set) var racks: [String: EffectRack] = [:]
-    /// The app whose effects rack is on screen.
-    var openEffects: String?
     private(set) var presetRevision = 0
 
     let visual: VisualSettings
     let backdrop = BackdropStore()
     let motion: WindowMotion
     let meters = MeterModel()
-    @ObservationIgnored let mixerMenus = MenuHost()
-    @ObservationIgnored let menuBarMenus = MenuHost()
-    @ObservationIgnored let settingsMenus = MenuHost()
     @ObservationIgnored private let presets = PresetStore()
     @ObservationIgnored private var sentVisuals: (Bool, Bool)?
     @ObservationIgnored private var remembered: [String: MixerApp] = [:]
@@ -77,7 +72,7 @@ final class MixerModel {
     }
 
     @ObservationIgnored var openMixer: () -> Void = {}
-    @ObservationIgnored var openSettings: () -> Void = {}
+    @ObservationIgnored var openOptions: () -> Void = {}
     @ObservationIgnored var closeMixer: () -> Void = {}
     @ObservationIgnored var minimiseMixer: () -> Void = {}
 
@@ -108,11 +103,6 @@ final class MixerModel {
             MainActor.assumeIsolated { self?.meters.update(new) }
         }
         visual.onChange = { [weak self] in self?.applyVisualSettings() }
-        motion.isBusy = { [weak self] in self?.mixerMenus.menu != nil }
-        Sparks.enabled = { [weak self] in
-            guard let visual = self?.visual, visual.showSparks else { return 0 }
-            return visual.motionAmount
-        }
         refreshLoginItem()
         engine.start()
         applyVisualSettings()
@@ -174,8 +164,6 @@ final class MixerModel {
 
     // MARK: - Looks
 
-    var skin: Skin { Skin() }
-
     /// Keeps an open effects rack on screen after its app goes quiet.
     func lastSeen(_ id: String) -> MixerApp? {
         remembered[id]
@@ -218,7 +206,6 @@ final class MixerModel {
     func resetAllEffects() {
         racks = [:]
         remembered = [:]
-        openEffects = nil
         for index in snapshot.apps.indices { snapshot.apps[index].effects = EffectRack() }
         engine.resetEffects()
     }

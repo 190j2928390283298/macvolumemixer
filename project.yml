@@ -22,6 +22,8 @@ targets:
         product: MixerEngine
       - package: MixerKit
         product: MotionCore
+      - package: MixerKit
+        product: SkinKit
     settings:
       base:
         PRODUCT_NAME: VolumeMixer
